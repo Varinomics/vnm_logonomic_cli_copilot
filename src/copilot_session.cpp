@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -65,12 +64,6 @@ struct Prepared_session
     addon::Environment environment;
 };
 
-template<std::size_t Size>
-bool contains(const std::string_view (&values)[Size], std::string_view value)
-{
-    return std::find(std::begin(values), std::end(values), value) != std::end(values);
-}
-
 const std::string* string_member(const addon::Json_value& value, std::string_view name)
 {
     const auto* member = value.find(name);
@@ -116,73 +109,6 @@ bool implementation(addon::Structured_purpose purpose, addon::Invocation_context
     }
     context.fail(addon::Result_status::UNAVAILABLE, addon::reason::k_purpose_unavailable);
     return false;
-}
-
-bool fresh_session_arguments(const std::vector<std::string>& argv, const addon::Environment& environment)
-{
-    // Programmatic execution must own the prompt, session and output channel.
-    // Keep documented saved settings, but refuse unknown selectors that could
-    // submit another prompt, change the workspace or hide injected task tools.
-    static constexpr std::string_view flags[]{
-        "--allow-all", "--allow-all-tools", "--allow-all-paths", "--allow-all-urls",
-        "--allow-all-mcp-server-instructions", "--assisted-approval", "--banner",
-        "--disable-builtin-mcps", "--disable-client-telemetry", "--disallow-temp-dir",
-        "--enable-all-github-mcp-tools", "--experimental", "--no-experimental", "--no-ask-user",
-        "--no-auto-update", "--no-bash-env", "--no-color", "--no-custom-instructions",
-        "--no-eager-powershell-resolution", "--no-mouse", "--screen-reader", "--yolo",
-    };
-    static constexpr std::string_view operands[]{
-        "--model", "--context", "--reasoning-effort", "--name", "-n", "--config-dir", "--log-dir", "--log-level",
-        "--add-dir", "--plugin-dir", "--additional-mcp-config", "--add-github-mcp-tool",
-        "--add-github-mcp-toolset", "--mcp-github-auth", "--max-ai-credits", "--usage-output-file",
-    };
-    static constexpr std::string_view lists[]{
-        "--allow-tool", "--deny-tool", "--allow-url", "--deny-url", "--secret-env-vars",
-    };
-    bool explicit_interactive_mode = false;
-    for (std::size_t index = 1; index < argv.size(); ++index) {
-        const std::string_view argument = argv[index];
-        const auto equals = argument.find('=');
-        const auto option = argument.substr(0, equals);
-        if (contains(flags, option) && equals == std::string_view::npos) {
-            continue;
-        }
-        if (contains(operands, option) || option == "--mode") {
-            std::string_view value;
-            if (equals != std::string_view::npos) {
-                value = argument.substr(equals + 1);
-            }
-            else {
-                if (++index == argv.size()) {
-                    return false;
-                }
-                value = argv[index];
-            }
-            if (option == "--config-dir" && equals != std::string_view::npos) {
-                continue;
-            }
-            if (value.empty() || value.front() == '-' || (option == "--mode" && value != "interactive")) {
-                return false;
-            }
-            explicit_interactive_mode |= option == "--mode";
-            continue;
-        }
-        if (contains(lists, option)) {
-            if (equals != std::string_view::npos) {
-                if (argument.substr(equals + 1).empty()) {
-                    return false;
-                }
-            }
-            else {
-                while (index + 1 < argv.size() && !argv[index + 1].starts_with('-')) {
-                    ++index;
-                }
-            }
-            continue;
-        }
-        return false;
-    }
-    return explicit_interactive_mode || !plan_then_autopilot_requested(environment);
 }
 
 std::string fresh_uuid()
@@ -322,7 +248,7 @@ std::optional<Prepared_session> prepare_session(
         launch.launcher, launch.launch_environment->platform_id, launch.launcher_argv);
     if (launch.launcher.runner_key != addon::k_runner_direct || !invocation ||
         !launcher_invocation(launch.launcher, launch.launch_environment->platform_id) ||
-        !fresh_session_arguments(invocation->argv, environment))
+        !fresh_session_arguments(invocation->argv, environment, Fresh_session_purpose::STRUCTURED))
     {
         unavailable(context, "The selected invocation does not establish a fresh Direct Copilot task.");
         return std::nullopt;
