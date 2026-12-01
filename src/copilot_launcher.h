@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace copilot {
 
@@ -17,6 +18,14 @@ std::optional<logonomic::cli_addon::Launcher_invocation> launcher_invocation(
 std::string_view trim_native_whitespace(std::string_view value);
 
 bool plan_then_autopilot_requested(const logonomic::cli_addon::Environment& environment);
+
+enum class Fresh_session_purpose { INTERACTIVE, STRUCTURED };
+
+// Refuse selectors that could resume history or override the owned prompt.
+// Structured sessions also retain control of the workspace and task tools.
+bool fresh_session_arguments(
+    const std::vector<std::string>& argv, const logonomic::cli_addon::Environment& environment,
+    Fresh_session_purpose purpose);
 
 void discover(logonomic::cli_addon::Invocation_context& context);
 void recognize(logonomic::cli_addon::Invocation_context& context);

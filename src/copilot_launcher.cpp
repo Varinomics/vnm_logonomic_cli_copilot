@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -19,6 +20,12 @@ namespace addon = logonomic::cli_addon;
 namespace copilot {
 
 namespace {
+
+template<std::size_t Size>
+bool contains(const std::string_view (&values)[Size], std::string_view value)
+{
+    return std::find(std::begin(values), std::end(values), value) != std::end(values);
+}
 
 void reject(addon::Invocation_context& context, const addon::Contract_failure& failure)
 {
@@ -79,6 +86,86 @@ bool plan_then_autopilot_requested(const addon::Environment& environment)
     const auto stored = addon::environment_value(environment, "COPILOT_PLAN_THEN_AUTOPILOT");
     const auto normalized = addon::lower(std::string(trim_native_whitespace(stored)));
     return normalized == "1" || normalized == "true" || normalized == "yes" || normalized == "on";
+}
+
+bool fresh_session_arguments(
+    const std::vector<std::string>& argv, const addon::Environment& environment, Fresh_session_purpose purpose)
+{
+    // These options have documented settings/permission semantics. Unknown
+    // options cannot prove a fresh session: a future selector or command may
+    // resume history or submit another message before the host's prompt.
+    static constexpr std::string_view flags[]{
+        "--allow-all", "--allow-all-tools", "--allow-all-paths", "--allow-all-urls",
+        "--allow-all-mcp-server-instructions", "--assisted-approval", "--banner",
+        "--disable-builtin-mcps", "--disable-client-telemetry", "--disallow-temp-dir",
+        "--enable-all-github-mcp-tools", "--experimental", "--no-experimental", "--no-ask-user",
+        "--no-auto-update", "--no-bash-env", "--no-color", "--no-custom-instructions",
+        "--no-eager-powershell-resolution", "--no-mouse", "--screen-reader", "--yolo",
+    };
+    static constexpr std::string_view operands[]{
+        "--model", "--context", "--reasoning-effort", "--name", "-n", "--config-dir",
+        "--log-dir", "--log-level", "--add-dir", "--plugin-dir", "--additional-mcp-config",
+        "--add-github-mcp-tool", "--add-github-mcp-toolset", "--mcp-github-auth", "--max-ai-credits", "--usage-output-file",
+    };
+    static constexpr std::string_view lists[]{
+        "--allow-tool", "--deny-tool", "--allow-url", "--deny-url", "--secret-env-vars",
+    };
+
+    // Structured execution owns its workspace and injected task tools.
+    // These options are therefore available only to the interactive route.
+    static constexpr std::string_view interactive_operands[]{
+        "-C", "--disable-mcp-server", "--enable-mcp-server",
+    };
+    static constexpr std::string_view interactive_lists[]{"--available-tools", "--excluded-tools"};
+    const bool interactive = purpose == Fresh_session_purpose::INTERACTIVE;
+
+    bool explicit_mode = false;
+    for (std::size_t index = 1; index < argv.size(); ++index) {
+        const std::string_view argument = argv[index];
+        const auto equals = argument.find('=');
+        const auto option = argument.substr(0, equals);
+        if (contains(flags, option) && equals == std::string_view::npos) {
+            continue;
+        }
+        if (contains(operands, option) || option == "--mode" ||
+            (interactive && contains(interactive_operands, option)))
+        {
+            std::string_view value;
+            if (equals != std::string_view::npos) {
+                value = argument.substr(equals + 1);
+            }
+            else {
+                if (++index == argv.size()) {
+                    return false;
+                }
+                value = argv[index];
+            }
+            if (option == "--config-dir" && equals != std::string_view::npos) {
+                continue;
+            }
+            if (value.empty() || value.front() == '-' || (option == "--mode" && value != "interactive")) {
+                return false;
+            }
+            explicit_mode = explicit_mode || option == "--mode";
+            continue;
+        }
+        if (contains(lists, option) || (interactive && contains(interactive_lists, option))) {
+            if (equals != std::string_view::npos) {
+                if (argument.substr(equals + 1).empty()) {
+                    return false;
+                }
+            }
+            else {
+                while (index + 1 < argv.size() && !argv[index + 1].starts_with('-')) {
+                    ++index;
+                }
+            }
+            continue;
+        }
+        return false;
+    }
+    // Native explicit mode selection takes precedence over the environment.
+    return explicit_mode || !plan_then_autopilot_requested(environment);
 }
 
 void discover(addon::Invocation_context& context)
