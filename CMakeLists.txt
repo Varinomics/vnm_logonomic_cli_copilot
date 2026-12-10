@@ -68,6 +68,11 @@ if(LOGONOMIC_CLI_ADDON_EMBEDDED)
 endif()
 
 enable_testing()
+add_executable(copilot_chat_declaration_tests tests/chat_declaration_tests.cpp)
+copilot_target(copilot_chat_declaration_tests)
+add_dependencies(copilot_chat_declaration_tests copilot_package)
+add_test(NAME copilot_chat_declaration COMMAND copilot_chat_declaration_tests
+    "${COPILOT_PACKAGE_DIRECTORY}/capabilities/session-chat@2.json")
 get_target_property(COPILOT_CHAT_SDK_SOURCE logonomic_cli_addon_sdk SOURCE_DIR)
 add_test(NAME copilot_chat_asset_destination COMMAND "${CMAKE_COMMAND}"
     "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/chat-asset-tests"
@@ -106,5 +111,5 @@ add_test(NAME copilot_usage_protocol COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/usage_tests.py"
     "$<TARGET_FILE:copilot_adapter>" "$<TARGET_FILE:copilot_native_fixture>" "${COPILOT_PLATFORM}")
 set_tests_properties(copilot_usage_protocol copilot_accounts_protocol copilot_package_validation copilot_package_conformance copilot_launcher_protocol
-    copilot_initial_prompt_protocol copilot_session_protocol copilot_chat_preparation copilot_chat_native copilot_chat_asset_destination
+    copilot_initial_prompt_protocol copilot_session_protocol copilot_chat_preparation copilot_chat_native copilot_chat_asset_destination copilot_chat_declaration
     PROPERTIES TIMEOUT 60 LABELS "cli-addon;provider-contract")

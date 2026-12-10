@@ -21,7 +21,10 @@ else {
         throw new Error("Fixture was not prepared by the actual provider package");
     }
     const extension = realpathSync(join(args[position + 1], "com.github.copilot/extensions/logonomic-chat/extension.mjs"));
-    if (extension !== configuration.extension) { throw new Error("Prepared managed extension differs from installed package"); }
+    for (const [name, expected] of Object.entries(configuration.extension_files)) {
+        const actual = createHash("sha256").update(readFileSync(join(dirname(extension), name))).digest("hex");
+        if (actual !== expected) { throw new Error("Prepared managed extension bytes differ from installed package"); }
+    }
     const registration_file = join(process.env.VNM_COPILOT_CHAT_DIRECTORY, "native-chat.json");
     let log_count = 0;
     const log = value => {

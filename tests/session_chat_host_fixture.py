@@ -97,8 +97,10 @@ def main():
         "terminal_input": f"LOGONOMIC_PROVIDER_CHAT_TERMINAL_{options.fixture_id}",
         "switch_input": "/clear", "selection_after_switch": "retire", "discovery_after_switch": "replacement"}
     extension = options.package_directory / "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/extension.mjs"
+    extension_files = {name: hashlib.sha256((extension.parent / name).read_bytes()).hexdigest()
+        for name in ("extension.mjs", "native_chat.mjs", "session_chat_native_endpoint.mjs")}
     configuration = {"fixture_id": options.fixture_id, "root": str(root),
-        "extension": str(extension.resolve(strict=True)), "expected": expected}
+        "extension": str(extension.resolve(strict=True)), "extension_files": extension_files, "expected": expected}
     (root / "configuration.json").write_text(json.dumps(configuration, ensure_ascii=False) + "\n")
     events_path = root / "native-events.jsonl"
     first_id = f"copilot-native-fixture-{options.fixture_id}-1"
@@ -125,6 +127,8 @@ def main():
         navigation = [item for item in values if item["event"] == "navigation"]
         completed = [item for item in values if item["event"] == "assistant_completed"]
         starts = [item for item in values if item["event"] == "activation_ready"]
+        launches = [item for item in values if item["event"] == "runtime_start"]
+        assert len(launches) == 1 and launches[0]["extension_sha256"] == extension_files["extension.mjs"], launches
         assert len(rich) == 1 and rich[0]["session_id"] == first_id and rich[0]["prompt"] == expected["prompt"], rich
         assert rich[0]["mode"] == "enqueue" and not rich[0]["attachments"], rich
         assert len(terminal) == 1 and terminal[0]["session_id"] == first_id and terminal[0]["text"] == expected["terminal_input"], terminal
@@ -137,7 +141,8 @@ def main():
             "terminal_input_count": len(terminal), "navigation_count": len(navigation),
             "original_conversation": first_id, "destination_conversation": second_id,
             "destination_rich_inputs": 0, "event_count": len(values),
-            "loaded_extension": str(extension), "compiler_evidence": str(root / "compiler.json")}
+            "loaded_extension": launches[0]["extension"], "installed_extension": str(extension),
+            "compiler_evidence": str(root / "compiler.json")}
 
     def finish(request):
         evidence = assert_scenario(request)
