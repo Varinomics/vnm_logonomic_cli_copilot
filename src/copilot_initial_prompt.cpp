@@ -1,6 +1,7 @@
 #include "copilot_initial_prompt.h"
 
 #include "copilot_launcher.h"
+#include "copilot_chat.h"
 #include "copilot_native_help.h"
 
 #include "logonomic_cli_addon/launcher_utilities.h"
@@ -88,6 +89,7 @@ void prepare_initial_prompt(
         unavailable(context, "The installed Copilot did not establish native interactive-prompt support.");
         return;
     }
+    prepare_chat(request, patch, context);
     context.succeed(addon::encode_launch_patch(patch));
 }
 

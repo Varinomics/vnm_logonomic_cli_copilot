@@ -126,7 +126,8 @@ std::optional<Native_help> native_help(
     const bool structured = fixed_binary && declares("--session-id") && declares("--output-format") && declares("--stream");
     const Native_help options{fixed_binary && declares("--interactive"), structured,
         structured && declares("--additional-mcp-config") && declares("--allow-tool"),
-        declares("--model"), declares("--reasoning-effort")};
+        declares("--model"), declares("--reasoning-effort"),
+        fixed_binary && declares("--plugin-dir") && declares("--experimental")};
     if (before) {
         if (before != probe_identity(program, environment, working_directory)) {
             return std::nullopt;

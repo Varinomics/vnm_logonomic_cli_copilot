@@ -1,6 +1,7 @@
 #include "copilot_launcher.h"
 
 #include "copilot_accounts.h"
+#include "copilot_chat.h"
 #include "copilot_initial_prompt.h"
 #include "copilot_npm.h"
 
@@ -256,8 +257,7 @@ void prepare(addon::Invocation_context& context)
         false,
         false,
     };
-    // No invocation rewrite is necessary: the host preserves the chosen shell,
-    // arguments and effective environment, including Copilot's permission policy.
+    prepare_chat(*request, patch, context);
     context.succeed(addon::encode_launch_patch(patch));
 }
 

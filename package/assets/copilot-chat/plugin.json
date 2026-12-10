@@ -1,0 +1,5 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "logonomic-chat",
+  "description": "Connect the original Copilot conversation to Logonomic rich chat."
+}

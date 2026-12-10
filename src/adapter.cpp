@@ -1,5 +1,6 @@
 #include "copilot_accounts.h"
 #include "copilot_authoring.h"
+#include "copilot_chat.h"
 #include "copilot_usage.h"
 #include "copilot_launcher.h"
 #include "copilot_session.h"
@@ -16,9 +17,13 @@ namespace {
 
 namespace addon = logonomic::cli_addon;
 
-void invoke(addon::Invocation_context& context)
+void invoke(addon::Invocation_context& context, copilot::Chat_provider& chat)
 {
     const auto& request = context.request();
+    if (request.capability.capability_id == addon::k_session_chat_capability_id) {
+        chat.handle(context);
+        return;
+    }
     if (request.capability.capability_id == addon::k_profile_storage_capability_id &&
         request.operation == addon::k_profile_storage_acknowledge)
     {
@@ -97,6 +102,8 @@ int main()
         {addon::k_presentation_capability_id, addon::k_presentation_version},
         {addon::k_accounts_capability_id, addon::k_accounts_launcher_version},
         {addon::k_profile_storage_capability_id, addon::k_profile_storage_version},
+        {addon::k_managed_assets_capability_id, addon::k_managed_assets_version},
+        {addon::k_session_chat_capability_id, addon::k_session_chat_version},
         {addon::k_usage_scan_capability_id, addon::k_usage_scan_acceptance_version},
         {"usage-cross-source-event", 1},
         {addon::k_launcher_discovery_capability_id, addon::k_launcher_discovery_version},
@@ -109,6 +116,7 @@ int main()
         {addon::k_structured_model_observation_capability_id, addon::k_structured_model_observation_version},
     };
     addon::Adapter_runtime runtime(std::move(options));
-    runtime.set_invoke_handler(invoke);
+    copilot::Chat_provider chat;
+    runtime.set_invoke_handler([&](addon::Invocation_context& context) { invoke(context, chat); });
     return runtime.run();
 }

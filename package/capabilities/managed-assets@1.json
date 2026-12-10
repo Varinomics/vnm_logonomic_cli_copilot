@@ -1,0 +1,12 @@
+{
+  "capability_id": "managed-assets",
+  "version": 1,
+  "payload": {
+    "assets": [
+      "assets/copilot-chat/plugin.json",
+      "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/extension.mjs",
+      "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/native_chat.mjs",
+      "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/session_chat_native_endpoint.mjs"
+    ]
+  }
+}

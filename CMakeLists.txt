@@ -39,7 +39,7 @@ function(copilot_target target)
 endfunction()
 
 add_library(copilot_provider STATIC
-    src/copilot_accounts.cpp src/copilot_authoring.cpp src/copilot_launcher.cpp src/copilot_initial_prompt.cpp
+    src/copilot_accounts.cpp src/copilot_authoring.cpp src/copilot_chat.cpp src/copilot_launcher.cpp src/copilot_initial_prompt.cpp
     src/copilot_npm.cpp src/copilot_native_help.cpp src/copilot_session.cpp src/copilot_usage.cpp src/copilot_usage_journal.cpp)
 if(WIN32)
     target_link_libraries(copilot_provider PRIVATE shell32 ole32 uuid)
@@ -58,6 +58,7 @@ configure_file(package/logonomic-cli-addon.json.in generated/logonomic-cli-addon
 logonomic_cli_addon_add_package(copilot_package logonomic.cli.copilot COPILOT_PACKAGE_DIRECTORY
     PROJECT_LICENSE LICENSE
     ADAPTER copilot_adapter
+    SESSION_CHAT_ASSET assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/session_chat_native_endpoint.mjs
     INDEX_ARGUMENTS
         --third-party assets/github-copilot.svg notices/lobe_icons_mit.txt provenance/lobe_icons.json
         --third-party assets/github-copilot-dark.svg notices/lobe_icons_mit.txt provenance/lobe_icons.json)
@@ -72,6 +73,7 @@ add_test(NAME copilot_package_validation COMMAND logonomic_cli_addon_validate
 add_test(NAME copilot_package_conformance COMMAND logonomic_cli_addon_conformance
     "${COPILOT_PACKAGE_DIRECTORY}")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
+find_program(COPILOT_NODE_EXECUTABLE NAMES node REQUIRED)
 add_executable(copilot_native_fixture tests/copilot_fixture.cpp)
 copilot_target(copilot_native_fixture)
 if(MINGW)
@@ -89,9 +91,14 @@ add_test(NAME copilot_session_protocol COMMAND "${Python3_EXECUTABLE}" -B
 add_test(NAME copilot_accounts_protocol COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/accounts_tests.py"
     "$<TARGET_FILE:copilot_adapter>" "$<TARGET_FILE:copilot_native_fixture>" "${COPILOT_PLATFORM}")
+add_test(NAME copilot_chat_preparation COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/chat_preparation_tests.py"
+    "${COPILOT_PACKAGE_DIRECTORY}" "$<TARGET_FILE:copilot_native_fixture>" "${COPILOT_PLATFORM}")
+add_test(NAME copilot_chat_native COMMAND "${COPILOT_NODE_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/chat_native_tests.mjs" "${COPILOT_PACKAGE_DIRECTORY}")
 add_test(NAME copilot_usage_protocol COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/usage_tests.py"
     "$<TARGET_FILE:copilot_adapter>" "$<TARGET_FILE:copilot_native_fixture>" "${COPILOT_PLATFORM}")
 set_tests_properties(copilot_usage_protocol copilot_accounts_protocol copilot_package_validation copilot_package_conformance copilot_launcher_protocol
-    copilot_initial_prompt_protocol copilot_session_protocol
+    copilot_initial_prompt_protocol copilot_session_protocol copilot_chat_preparation copilot_chat_native
     PROPERTIES TIMEOUT 60 LABELS "cli-addon;provider-contract")

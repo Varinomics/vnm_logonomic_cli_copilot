@@ -15,6 +15,11 @@ namespace {
 
 int run(const std::vector<std::string>& arguments)
 {
+    if (arguments.size() == 3 && arguments[1] == "--no-auto-update" && arguments[2] == "--version") {
+        std::cout << "GitHub Copilot CLI 1.0.124.\n"
+                     "Offline mode is enabled. Run 'copilot version' after reconnecting to check for updates.\n";
+        return 0;
+    }
     if (arguments.size() == 3 && arguments[1] == "--no-auto-update" && arguments[2] == "--help") {
         const char* selected_mode = std::getenv("COPILOT_FIXTURE_MODE");
         const std::string mode = selected_mode ? selected_mode : "";
@@ -45,7 +50,8 @@ int run(const std::vector<std::string>& arguments)
             std::cout << "  --reasoning-effort <level>\n";
         }
         std::cout << "  --output-format <format>\n  --stream <mode>\n"
-                     "  --additional-mcp-config <json>\n  --allow-tool [<tools>...]\n";
+                     "  --additional-mcp-config <json>\n  --allow-tool [<tools>...]\n"
+                     "  --plugin-dir <directory>\n  --experimental\n";
         return 0;
     }
     addon::Json_value result = addon::Json_value::array();

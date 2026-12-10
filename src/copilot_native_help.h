@@ -11,6 +11,7 @@ struct Native_help
     bool delegated;
     bool model;
     bool reasoning_effort;
+    bool chat;
 };
 
 std::optional<Native_help> native_help(

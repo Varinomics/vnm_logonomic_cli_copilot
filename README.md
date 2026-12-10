@@ -10,6 +10,12 @@ preparation, source profiles, initial-message delivery and delegated implementat
 capability sidecars are the supported integration contract.
 Copilot retains control of authentication, tool permissions and its terminal UI.
 
+For native Copilot 1.0.124 or newer, an explicitly experimental Direct launch can
+also select its original live conversation in Logonomic's shared rich chat.
+The [session-chat guide](docs/session_chat.md) covers launch conditions,
+streaming/input, typed approvals/forms, media, native MCP Apps and qualification
+limits. Closing the rich view keeps the original terminal running.
+
 ## Copilot profiles
 
 Logonomic identifies the Copilot configuration directory selected by a saved
