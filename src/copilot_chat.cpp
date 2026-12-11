@@ -4,6 +4,7 @@
 #include "copilot_native_help.h"
 
 #include "logonomic_cli_addon/package_source.h"
+#include <logonomic_cli_addon/session_chat_native_bridge.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -22,19 +23,6 @@ constexpr std::string_view k_assets[]{
     "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/native_chat.mjs",
     "assets/copilot-chat/com.github.copilot/extensions/logonomic-chat/session_chat_native_endpoint.mjs",
 };
-
-std::optional<fs::path> registration(const addon::Session_chat_target& target, addon::Invocation_context& context)
-{
-    if (context.cancel_requested() || !target.binding.is_object() || target.binding.as_object().size() != 1) {
-        return std::nullopt;
-    }
-    const auto* value = target.binding.find("directory");
-    if (!value || !value->is_string() || value->as_string().find('\0') != std::string::npos) {
-        return std::nullopt;
-    }
-    const auto directory = addon::path_from_utf8(value->as_string());
-    return directory.is_absolute() ? std::optional(directory / "native-chat.json") : std::nullopt;
-}
 
 } // namespace
 
@@ -142,7 +130,7 @@ void prepare_chat(const addon::Prepare_request& request, addon::Launch_patch& pa
     patch = std::move(candidate);
 }
 
-Chat_provider::Chat_provider() : m_native(registration) {}
+Chat_provider::Chat_provider() : m_native(addon::session_chat_registration_directory) {}
 void Chat_provider::handle(addon::Invocation_context& context) { m_native.handle(context); }
 
 } // namespace copilot
